@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="{{csp}}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="{{ground-dark}}">
+  <title>{{name}} – Etc.</title>
+  <meta name="description" content="{{name}}’s personal website.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{name}} – Etc.">
+  <meta property="og:description" content="{{name}}’s personal website.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/grotesk-300.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/grotesk-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/grotesk-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/space-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="avatar.webp" as="image" type="image/webp">
+  <link rel="preload" href="avatar-hc.webp" as="image" type="image/webp" media="(prefers-contrast: more)">
+  <script defer src="elm.js"></script>
+  <style>{{styles}}</style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var grounds = { dark: '{{ground-dark}}', light: '{{ground-light}}' };
+
+      function remembered(key, fallback) {
+        try {
+          var saved = sessionStorage.getItem(key);
+          if (saved === '1' || saved === '0') return saved === '1';
+        } catch (e) {}
+        return fallback;
+      }
+
+      // Apply saved or OS theme before first paint.
+      var initLight = remembered('light', window.matchMedia('(prefers-color-scheme: light)').matches);
+      var initHc = remembered('hc', window.matchMedia('(prefers-contrast: more)').matches);
+
+      function applyRoot(light, hc) {
+        root.classList.toggle('light', light);
+        root.classList.toggle('hc', hc);
+        document.querySelector('meta[name=theme-color]').setAttribute(
+          'content',
+          hc ? (light ? '#fff' : '#000') : grounds[light ? 'light' : 'dark']
+        );
+      }
+      applyRoot(initLight, initHc);
+
+      // Trusted-input gate: scripts that merely load and read the DOM never emit trusted events.
+      var human = false, elm = null;
+      var signals = ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel', 'click'];
+      function seen(e) {
+        if (!e.isTrusted) return;
+        human = true;
+        signals.forEach(function (s) { window.removeEventListener(s, seen, true); });
+        if (elm) elm.ports.humanSeen.send(true);
+      }
+      signals.forEach(function (s) { window.addEventListener(s, seen, { capture: true, passive: true }); });
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var q = parseInt(new URLSearchParams(location.search).get('seed'), 10);
+        var app = elm = Elm.Main.init({
+          node: document.getElementById('app'),
+          flags: {
+            prefersLight: initLight,
+            highContrast: initHc,
+            humanSeen: human,
+            name: {{name-js}},
+            emailCipher: {{email-cipher}},
+            emailKey: {{email-key}},
+            seed: isFinite(q) ? q : Math.floor(Math.random() * 2147483647),
+            viewport: { width: window.innerWidth, height: window.innerHeight }
+          }
+        });
+
+        app.ports.syncRoot.subscribe(function (r) {
+          try {
+            sessionStorage.setItem('light', r.light ? '1' : '0');
+            sessionStorage.setItem('hc', r.hc ? '1' : '0');
+          } catch (e) {}
+          root.classList.toggle('pa', r.pa);
+          root.classList.toggle('pb', r.pb);
+          applyRoot(r.light, r.hc);
+        });
+
+        // Copy via Clipboard API, falling back to execCommand or selecting .mail-line.
+        app.ports.copyText.subscribe(function (text) {
+          function legacy() {
+            var focused = document.activeElement;
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            if (focused && focused.focus) focused.focus();
+            return ok;
+          }
+          function report(ok) {
+            if (!ok) {
+              var line = document.querySelector('.mail-line');
+              if (line) window.getSelection().selectAllChildren(line);
+            }
+            app.ports.copied.send(ok);
+          }
+          if (!text) {
+            report(false);
+          } else if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function () { report(true); }, function () { report(legacy()); });
+          } else {
+            report(legacy());
+          }
+        });
+      });
+    })();
+  </script>
+</head>
+<body>
+  <noscript><p class="noscript">This page needs JavaScript.</p></noscript>
+  <!-- the ground: static, so it is there before any script runs (styled in src/Styles.elm) -->
+  <div class="g g-dark"></div><div class="g g-light"></div><div class="g g-hcd"></div><div class="g g-hcl"></div>
+  <div class="v v-dark"></div><div class="v v-light"></div>
+  <div id="app"></div>
+</body>
+</html>

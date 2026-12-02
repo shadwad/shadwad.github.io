@@ -1,0 +1,26 @@
+Third-party components
+
+Fonts (static/fonts/, served with the site)
+
+  Space Grotesk   Copyright 2020 The Space Grotesk Project Authors
+                  https://github.com/floriankarsten/space-grotesk
+                  licence: static/fonts/OFL-spacegrotesk.txt
+  Space Mono      Copyright 2016 The Space Mono Project Authors
+                  https://github.com/googlefonts/spacemono
+                  licence: static/fonts/OFL-spacemono.txt
+  Fraunces        Copyright 2018 The Fraunces Project Authors
+                  https://github.com/undercasetype/Fraunces
+                  licence: static/fonts/OFL-fraunces.txt
+
+All three are licensed under the SIL Open Font License, Version 1.1. The full text
+of each licence, with its copyright line, is shipped next to the font files and is
+copied into the built site. The font files are converted to WOFF2 for the web; their
+names are unchanged.
+
+Build tools (not part of the site, downloaded by `just setup`)
+
+  Elm compiler, elm-format, elm-json, esbuild. See their own projects for licences.
+
+Elm packages used in the compiled script: elm/browser, elm/core, elm/html, elm/json,
+elm/random, elm/svg, elm/time, elm/url, elm/virtual-dom (BSD-3-Clause, Evan Czaplicki
+and contributors).

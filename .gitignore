@@ -1,0 +1,22 @@
+# Build outputs & local toolchains
+/.tools/
+/build/
+/dist/
+elm-stuff/
+
+# Local secrets & backups
+.env
+.env.*
+!.env.example
+/.backup/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
