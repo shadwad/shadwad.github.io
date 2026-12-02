@@ -11,7 +11,7 @@ Static personal card built with Elm 0.19.1, Dhall design tokens, build-time CSS 
 ## Local usage
 
 ```sh
-cp .env.example .env   # set SITE_NAME and SITE_EMAIL (git-ignored)
+cp .env.example .env   # set SITE_NAME, SITE_EMAIL, and optional SITE_NAME_BN (git-ignored)
 just setup             # install pinned tools and run checks
 just serve             # build dist/ and serve at http://localhost:8000
 ```
@@ -34,5 +34,5 @@ Append `?seed=N` to the URL to pin a specific generative backdrop.
 ## Deployment (GitHub Pages)
 
 1. **Settings → Pages → Source:** select **GitHub Actions**.
-2. **Settings → Secrets and variables → Actions → Repository secrets:** add `SITE_NAME` and `SITE_EMAIL` (repository secrets, not environment secrets).
-3. Push to `main` (or trigger `.github/workflows/deploy.yml` manually). Neither value is committed to git.
+2. **Settings → Secrets and variables → Actions → Repository secrets:** add `SITE_NAME`, `SITE_EMAIL`, and optional `SITE_NAME_BN` (repository secrets, not environment secrets).
+3. Push to `main` (or trigger `.github/workflows/deploy.yml` manually). None of these values are committed to git.

@@ -35,6 +35,7 @@ jobs:
       - name: Build site
         env:
           SITE_NAME: ${{ vars.SITE_NAME || secrets.SITE_NAME }}
+          SITE_NAME_BN: ${{ vars.SITE_NAME_BN || secrets.SITE_NAME_BN }}
           SITE_EMAIL: ${{ secrets.SITE_EMAIL || vars.SITE_EMAIL }}
         run: just build
 

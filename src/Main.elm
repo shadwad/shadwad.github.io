@@ -7,7 +7,7 @@ import Array
 import Bitwise
 import Browser
 import Browser.Events
-import Config
+import Config exposing (Lang(..))
 import Graphics.Backdrop as Backdrop
 import Graphics.Params as Params exposing (Params)
 import Graphics.Svg
@@ -40,6 +40,7 @@ port copied : (Bool -> msg) -> Sub msg
 type alias RootClasses =
     { light : Bool
     , hc : Bool
+    , bn : Bool
     , pa : Bool
     , pb : Bool
     }
@@ -57,8 +58,10 @@ port syncRoot : RootClasses -> Cmd msg
 type alias Flags =
     { prefersLight : Bool
     , highContrast : Bool
+    , bangla : Bool
     , humanSeen : Bool
     , name : String
+    , nameBn : String
     , emailCipher : List Int
     , emailKey : List Int
     , seed : Int
@@ -90,6 +93,7 @@ type alias Model =
     , seed : Int
     , mode : Mode
     , contrast : Bool
+    , lang : Lang
     , photon : Photon
     , photonFlip : Bool
     , copyPhase : CopyPhase
@@ -99,6 +103,7 @@ type alias Model =
     , emailCipher : List Int
     , emailKey : List Int
     , name : String -- injected at build time via SITE_NAME
+    , nameBn : String -- injected at build time via SITE_NAME_BN
     }
 
 
@@ -106,6 +111,7 @@ type Msg
     = Resized Int Int
     | ToggleMode
     | ToggleContrast
+    | ToggleLang
     | HumanSeen
     | CopyClicked
     | Copied Bool
@@ -129,6 +135,13 @@ init flags =
             else
                 Dark
 
+        initialLang =
+            if flags.bangla then
+                Bn
+
+            else
+                En
+
         initialEmail =
             if flags.humanSeen then
                 Just (decodeEmail flags.emailCipher flags.emailKey)
@@ -142,6 +155,7 @@ init flags =
       , seed = flags.seed
       , mode = initialMode
       , contrast = flags.highContrast
+      , lang = initialLang
       , photon = PhotonOff
       , photonFlip = False
       , copyPhase = Idle
@@ -151,6 +165,7 @@ init flags =
       , emailCipher = flags.emailCipher
       , emailKey = flags.emailKey
       , name = flags.name
+      , nameBn = flags.nameBn
       }
     , Cmd.none
     )
@@ -200,10 +215,41 @@ decodeEmail cipher key =
             |> String.fromList
 
 
+isBangla : Lang -> Bool
+isBangla lang =
+    case lang of
+        En ->
+            False
+
+        Bn ->
+            True
+
+
+otherLang : Lang -> Lang
+otherLang lang =
+    case lang of
+        En ->
+            Bn
+
+        Bn ->
+            En
+
+
+displayName : Model -> String
+displayName model =
+    case model.lang of
+        En ->
+            model.name
+
+        Bn ->
+            model.nameBn
+
+
 rootPayload : Model -> RootClasses
 rootPayload model =
     { light = isLight model.mode
     , hc = model.contrast
+    , bn = isBangla model.lang
     , pa = model.photon == PhotonA
     , pb = model.photon == PhotonB
     }
@@ -248,6 +294,16 @@ update msg model =
             in
             ( next, syncRoot (rootPayload next) )
 
+        ToggleLang ->
+            let
+                next =
+                    { model
+                        | lang = otherLang model.lang
+                        , photon = PhotonOff
+                    }
+            in
+            ( next, syncRoot (rootPayload next) )
+
         HumanSeen ->
             case model.email of
                 Just _ ->
@@ -262,7 +318,11 @@ update msg model =
                     ( model, copyText address )
 
                 Nothing ->
-                    ( { model | copyPhase = Idle, copyStatus = "Interact with the page to reveal the email address" }
+                    let
+                        t =
+                            Config.copy model.lang
+                    in
+                    ( { model | copyPhase = Idle, copyStatus = t.statusReveal }
                     , Cmd.none
                     )
 
@@ -270,14 +330,21 @@ update msg model =
             let
                 n =
                     model.copyClicks + 1
+
+                t =
+                    Config.copy model.lang
             in
-            ( { model | copyPhase = Copying, copyClicks = n, copyStatus = "Email address copied" }
+            ( { model | copyPhase = Copying, copyClicks = n, copyStatus = t.statusCopied }
             , Process.sleep 1900 |> Task.perform (\_ -> CopyLeave n)
             )
 
         Copied False ->
             -- index.html selects the address text on failure for manual copying
-            ( { model | copyPhase = Idle, copyStatus = "Could not copy automatically; the address is selected" }
+            let
+                t =
+                    Config.copy model.lang
+            in
+            ( { model | copyPhase = Idle, copyStatus = t.statusManual }
             , Cmd.none
             )
 
@@ -317,8 +384,8 @@ view : Model -> Html Msg
 view model =
     Html.div [ HA.class "site" ]
         [ Html.Lazy.lazy4 artwork model.width model.height model.params model.seed
-        , Html.Lazy.lazy6 page model.params model.name model.email model.copyClicks model.copyPhase model.copyStatus
-        , Html.Lazy.lazy2 controls model.mode model.contrast
+        , Html.Lazy.lazy7 page model.params model.lang (displayName model) model.email model.copyClicks model.copyPhase model.copyStatus
+        , Html.Lazy.lazy3 controls model.mode model.contrast model.lang
         ]
 
 
@@ -330,8 +397,12 @@ artwork w h params seed =
         ]
 
 
-page : Params -> String -> Maybe String -> Int -> CopyPhase -> String -> Html Msg
-page params name email clicks phase status =
+page : Params -> Lang -> String -> Maybe String -> Int -> CopyPhase -> String -> Html Msg
+page params lang name email clicks phase status =
+    let
+        t =
+            Config.copy lang
+    in
     Html.main_ [ HA.class "page" ]
         [ Html.div [ HA.class "card", HA.id "card" ]
             [ Html.div [ HA.class "cf cf-dark" ] []
@@ -342,8 +413,8 @@ page params name email clicks phase status =
                 [ Html.div [ HA.class "card-matte", HA.style "background-image" cardMatte ] []
                 , Html.Lazy.lazy swirl params
                 , Html.div [ HA.class "card-body" ]
-                    [ messageView name email clicks phase
-                    , photoView
+                    [ messageView t name email clicks phase
+                    , photoView t.portraitAlt
                     ]
                 ]
             , Html.div [ HA.class "card-frame" ] []
@@ -458,12 +529,12 @@ swirl params =
 -- CARD CONTENTS
 
 
-photoView : Html msg
-photoView =
+photoView : String -> Html msg
+photoView altText =
     Html.div [ HA.class "photo" ]
         [ Html.img
             [ HA.src Config.avatarSrc
-            , HA.alt "Portrait"
+            , HA.alt altText
             , HA.width 800
             , HA.height 800
             , HA.attribute "decoding" "async"
@@ -486,35 +557,35 @@ photoView =
         ]
 
 
-messageView : String -> Maybe String -> Int -> CopyPhase -> Html Msg
-messageView name email clicks phase =
+messageView : Config.Copy -> String -> Maybe String -> Int -> CopyPhase -> Html Msg
+messageView t name email clicks phase =
     Html.div [ HA.class "msg" ]
         [ Html.div [ HA.class "msg-head" ]
             [ Html.h1 [ HA.class "headline" ]
                 [ Html.span [ HA.class "greet-line" ]
-                    [ Html.span [ HA.class "greet" ] [ Html.text Config.greeting ] ]
+                    [ Html.span [ HA.class "greet" ] [ Html.text t.greeting ] ]
                 , Html.text " "
                 , Html.span [ HA.class "name-line" ]
-                    [ Html.span [ HA.class "greet" ] [ Html.text (Config.intro ++ "\u{00A0}") ]
+                    [ Html.span [ HA.class "greet" ] [ Html.text (t.intro ++ "\u{00A0}") ]
                     , Html.span [ HA.class "name" ] [ Html.text name ]
-                    , Html.span [ HA.class "greet" ] [ Html.text "." ]
+                    , Html.span [ HA.class "greet" ] [ Html.text t.namePeriod ]
                     ]
                 ]
             , Html.div [ HA.class "rule" ] []
-            , Html.p [ HA.class "body" ] [ Html.text Config.body ]
+            , Html.p [ HA.class "body" ] [ Html.text t.body ]
             ]
         , Html.div [ HA.class "msg-foot" ]
-            [ Html.p [ HA.class "cta" ] [ Html.text Config.reachOut ]
+            [ Html.p [ HA.class "cta" ] [ Html.text t.reachOut ]
             , Html.div [ HA.class "actions" ]
-                [ mailLink email
-                , copyButton clicks phase
+                [ mailLink t email
+                , copyButton t clicks phase
                 ]
             ]
         ]
 
 
-mailLink : Maybe String -> Html msg
-mailLink email =
+mailLink : Config.Copy -> Maybe String -> Html msg
+mailLink t email =
     case email of
         Just address ->
             Html.a [ HA.class "mail", HA.href ("mailto:" ++ address) ]
@@ -524,7 +595,7 @@ mailLink email =
             Html.span
                 [ HA.class "mail"
                 , HA.attribute "role" "img"
-                , HA.attribute "aria-label" "Email address, shown once you interact with the page"
+                , HA.attribute "aria-label" t.hiddenEmailLabel
                 ]
                 [ Html.span [ HA.class "mail-line" ] [ Html.text (String.repeat 22 "•") ] ]
 
@@ -541,8 +612,8 @@ spaceAt address =
             [ Html.text address ]
 
 
-copyButton : Int -> CopyPhase -> Html Msg
-copyButton clicks phase =
+copyButton : Config.Copy -> Int -> CopyPhase -> Html Msg
+copyButton t clicks phase =
     Html.button
         [ HA.type_ "button"
         , HA.class
@@ -556,7 +627,7 @@ copyButton clicks phase =
                 Leaving ->
                     "copy-btn fill-host ph-leaving"
             )
-        , HA.attribute "aria-label" "Copy email address"
+        , HA.attribute "aria-label" t.copyAriaLabel
         , HE.onClick CopyClicked
         , HE.on "animationend"
             (D.field "animationName" D.string
@@ -571,8 +642,8 @@ copyButton clicks phase =
             )
         ]
         [ Html.span [ HA.class "fillw" ] []
-        , Html.span [ HA.class "lab lab-copy" ] [ Html.text "Copy" ]
-        , Html.span [ HA.class "lab lab-copied", HA.attribute "aria-hidden" "true" ] [ Html.text "Copied" ]
+        , Html.span [ HA.class "lab lab-copy" ] [ Html.text t.copyButton ]
+        , Html.span [ HA.class "lab lab-copied", HA.attribute "aria-hidden" "true" ] [ Html.text t.copiedButton ]
         ]
 
 
@@ -580,27 +651,45 @@ copyButton clicks phase =
 -- CONTROLS
 
 
-controls : Mode -> Bool -> Html Msg
-controls mode contrast =
+controls : Mode -> Bool -> Lang -> Html Msg
+controls mode contrast lang =
     let
+        t =
+            Config.copy lang
+
         modeLabel =
             case mode of
                 Dark ->
-                    "Excite to light mode"
+                    t.modeToLight
 
                 Light ->
-                    "Relax to dark mode"
+                    t.modeToDark
 
         faces looks glyph =
             List.map
                 (\look -> Html.span [ HA.class ("face face-" ++ look), HA.attribute "aria-hidden" "true" ] [ glyph ])
                 looks
     in
-    Html.aside [ HA.class "controls", HA.attribute "aria-label" "Display settings" ]
+    Html.aside [ HA.class "controls", HA.attribute "aria-label" t.controlsLabel ]
         [ Html.button
             [ HA.type_ "button"
+            , HA.class "ctl lang-btn"
+            , HA.attribute "aria-label" t.switchLangLabel
+            , HA.attribute "aria-pressed"
+                (if isBangla lang then
+                    "true"
+
+                 else
+                    "false"
+                )
+            , HA.title t.switchLangLabel
+            , HE.onClick ToggleLang
+            ]
+            (faces [ "dark", "light", "hcd", "hcl" ] langGlyph)
+        , Html.button
+            [ HA.type_ "button"
             , HA.class "ctl contrast-btn"
-            , HA.attribute "aria-label" "High contrast (black and white)"
+            , HA.attribute "aria-label" t.contrastLabel
             , HA.attribute "aria-pressed"
                 (if contrast then
                     "true"
@@ -610,10 +699,10 @@ controls mode contrast =
                 )
             , HA.title
                 (if contrast then
-                    "High contrast: on"
+                    t.contrastOn
 
                  else
-                    "High contrast: off"
+                    t.contrastOff
                 )
             , HE.onClick ToggleContrast
             ]
@@ -626,6 +715,20 @@ controls mode contrast =
             , HE.onClick ToggleMode
             ]
             (faces [ "dark", "light", "hcd", "hcl" ] twoLevelGlyph)
+        ]
+
+
+langGlyph : Html msg
+langGlyph =
+    Html.span [ HA.class "lang-glyph" ]
+        [ Html.span [ HA.class "lang-face lang-to-bn" ]
+            [ Html.span [ HA.class "lang-mark lang-mark-bn" ] [ Html.text "ক্ষ" ]
+            , Html.span [ HA.class "lang-sup lang-sup-bn" ] [ Html.text "বাং" ]
+            ]
+        , Html.span [ HA.class "lang-face lang-to-en" ]
+            [ Html.span [ HA.class "lang-mark lang-mark-en" ] [ Html.text "&" ]
+            , Html.span [ HA.class "lang-sup lang-sup-en" ] [ Html.text "EN" ]
+            ]
         ]
 
 

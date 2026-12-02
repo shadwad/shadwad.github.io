@@ -11,8 +11,14 @@ Fonts (static/fonts/, served with the site)
   Fraunces        Copyright 2018 The Fraunces Project Authors
                   https://github.com/undercasetype/Fraunces
                   licence: static/fonts/OFL-fraunces.txt
+  Noto Sans Bengali   Copyright 2022 The Noto Project Authors
+                      https://github.com/notofonts/bengali
+                      licence: static/fonts/OFL-notosansbengali.txt
+  Noto Serif Bengali  Copyright 2022 The Noto Project Authors
+                      https://github.com/notofonts/bengali
+                      licence: static/fonts/OFL-notoserifbengali.txt
 
-All three are licensed under the SIL Open Font License, Version 1.1. The full text
+All five are licensed under the SIL Open Font License, Version 1.1. The full text
 of each licence, with its copyright line, is shipped next to the font files and is
 copied into the built site. The font files are converted to WOFF2 for the web; their
 names are unchanged.

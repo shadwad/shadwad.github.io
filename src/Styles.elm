@@ -54,6 +54,23 @@ woff2 family path weight =
         ]
 
 
+bengaliRange : String
+bengaliRange =
+    "U+0964-0965, U+0980-09FF, U+200C-200D, U+25CC"
+
+
+woff2Range : String -> String -> String -> String -> Block
+woff2Range family path weight range =
+    fontFace
+        [ ( "font-family", "'" ++ family ++ "'" )
+        , ( "src", "url(" ++ path ++ ") format('woff2')" )
+        , ( "font-weight", weight )
+        , ( "font-style", "normal" )
+        , ( "font-display", "swap" )
+        , ( "unicode-range", range )
+        ]
+
+
 oklch : Oklch -> String
 oklch t =
     let
@@ -161,6 +178,7 @@ indexCss =
         , cardControlBlocks
         , cornerControlBlocks
         , responsiveBlocks
+        , banglaBlocks
         , contrastOverrideBlocks
         , copyAnimationBlocks
         , reducedMotionBlocks
@@ -205,6 +223,10 @@ fontBlocks =
     , woff2 "Space Grotesk" "fonts/grotesk-700.woff2" "700"
     , woff2 "Fraunces" "fonts/fraunces-var.woff2" "100 900"
     , woff2 "Space Mono" "fonts/space-mono-400.woff2" "400"
+    , woff2Range "Noto Sans Bengali" "fonts/noto-sans-bengali-300.woff2" "300" bengaliRange
+    , woff2Range "Noto Sans Bengali" "fonts/noto-sans-bengali-600.woff2" "600" bengaliRange
+    , woff2Range "Noto Sans Bengali" "fonts/noto-sans-bengali-700.woff2" "700" bengaliRange
+    , woff2Range "Noto Serif Bengali" "fonts/noto-serif-bengali-400.woff2" "400" bengaliRange
     ]
 
 
@@ -353,7 +375,7 @@ pageAndCardBlocks =
         , ( "min-height", "100vh" )
         , ( "min-height", "100svh" )
         , ( "padding", "max(var(--space-xxl), env(safe-area-inset-top)) max(var(--space-xl), env(safe-area-inset-right)) max(var(--space-xxl), env(safe-area-inset-bottom)) max(var(--space-xl), env(safe-area-inset-left))" )
-        , ( "font-family", "'Fraunces', 'Georgia', serif" )
+        , ( "font-family", "'Noto Serif Bengali', 'Fraunces', 'Georgia', serif" )
         , ( "font-size", "var(--fs-text)" )
         , ( "line-height", "1" )
         , ( "color", "var(--card-ink)" )
@@ -488,7 +510,7 @@ pageAndCardBlocks =
         , ( "height", "0" )
         ]
     , rule ".headline"
-        [ ( "font-family", "'Space Grotesk', 'Helvetica Neue', 'Arial', sans-serif" )
+        [ ( "font-family", "'Noto Sans Bengali', 'Space Grotesk', 'Helvetica Neue', 'Arial', sans-serif" )
         , ( "font-size", "var(--fs-head)" )
         , ( "font-weight", "400" )
         , ( "letter-spacing", "-0.5px" )
@@ -582,7 +604,7 @@ cardControlBlocks =
         , ( "align-self", "stretch" )
         , ( "padding", "14px 0" )
         , ( "overflow", "hidden" )
-        , ( "font-family", "'Space Grotesk', 'Helvetica Neue', 'Arial', sans-serif" )
+        , ( "font-family", "'Noto Sans Bengali', 'Space Grotesk', 'Helvetica Neue', 'Arial', sans-serif" )
         , ( "font-size", "var(--fs-small)" )
         , ( "font-weight", "600" )
         , ( "line-height", "1" )
@@ -733,6 +755,59 @@ cornerControlBlocks =
         ]
     , rule ".hc .wave" [ ( "opacity", "0" ) ]
     , rule ".hc .spike" [ ( "opacity", "1" ), ( "transform", "none" ) ]
+    , rule ".lang-glyph"
+        [ ( "position", "relative" )
+        , ( "display", "block" )
+        , ( "width", "34px" )
+        , ( "height", "44px" )
+        , ( "line-height", "1" )
+        , ( "white-space", "nowrap" )
+        , ( "user-select", "none" )
+        ]
+    , rule ".lang-face"
+        [ ( "position", "absolute" )
+        , ( "inset", "0" )
+        , ( "transition", "opacity 1s ease-in-out, transform 1s ease-in-out" )
+        ]
+    , rule ".lang-to-bn" [ ( "opacity", "1" ), ( "transform", "none" ) ]
+    , rule ".lang-to-en" [ ( "opacity", "0" ), ( "transform", "translateY(3px)" ) ]
+    , rule ".bn .lang-to-bn" [ ( "opacity", "0" ), ( "transform", "translateY(-3px)" ) ]
+    , rule ".bn .lang-to-en" [ ( "opacity", "1" ), ( "transform", "none" ) ]
+    , rule ".lang-mark"
+        [ ( "position", "absolute" )
+        , ( "line-height", "1" )
+        , ( "font-weight", "400" )
+        ]
+    , rule ".lang-mark-bn"
+        [ ( "left", "0" )
+        , ( "bottom", "1px" )
+        , ( "font-family", "'Noto Serif Bengali', serif" )
+        , ( "font-size", "30px" )
+        ]
+    , rule ".lang-mark-en"
+        [ ( "left", "2px" )
+        , ( "bottom", "4px" )
+        , ( "font-family", "'Fraunces', Georgia, serif" )
+        , ( "font-size", "26px" )
+        ]
+    , rule ".lang-sup"
+        [ ( "position", "absolute" )
+        , ( "right", "0" )
+        , ( "line-height", "1" )
+        , ( "font-weight", "600" )
+        , ( "color", "var(--acid)" )
+        ]
+    , rule ".lang-sup-bn"
+        [ ( "top", "2px" )
+        , ( "font-family", "'Noto Sans Bengali', sans-serif" )
+        , ( "font-size", "9.5px" )
+        ]
+    , rule ".lang-sup-en"
+        [ ( "top", "3px" )
+        , ( "font-family", "'Space Grotesk', sans-serif" )
+        , ( "font-size", "8.5px" )
+        , ( "letter-spacing", "0.04em" )
+        ]
     ]
 
 
@@ -812,6 +887,23 @@ responsiveBlocks =
         (landscape ++ compactShadows)
     , media "(max-width: 599.98px), (max-width: 639.98px) and (min-height: 600px), (max-width: 900px) and (max-aspect-ratio: 9999/10000)"
         (portrait ++ compactShadows)
+    ]
+
+
+banglaBlocks : List Block
+banglaBlocks =
+    [ rule ".bn .headline"
+        [ ( "letter-spacing", "0" )
+        , ( "line-height", "1.12" )
+        , ( "min-height", "calc(2 * var(--fs-head) + 2px)" )
+        ]
+    , rule ".bn .headline::before" [ ( "margin-bottom", "-3px" ) ]
+    , rule ".bn .headline::after" [ ( "margin-top", "-7px" ) ]
+    , rule ".bn .headline .greet, .bn .headline .name" [ ( "line-height", "1.12" ) ]
+    , rule ".bn .body" [ ( "min-height", "calc(3 * var(--fs-text) + 20px)" ) ]
+    , rule ".bn .cta" [ ( "min-height", "calc(var(--fs-text) * 1.3)" ) ]
+    , media "(max-width: 599.98px), (max-width: 639.98px) and (min-height: 600px), (max-width: 900px) and (max-aspect-ratio: 9999/10000)"
+        [ rule ".bn .headline, .bn .body, .bn .cta" [ ( "min-height", "0" ) ] ]
     ]
 
 

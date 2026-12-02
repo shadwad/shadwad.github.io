@@ -108,15 +108,17 @@ def html(index_path, theme_path, styles_path, style_key, allow_placeholders=Fals
     # The name and the email address come from the environment (SITE_NAME, SITE_EMAIL; `just` also reads
     # them from a git-ignored .env file), so they are never in the source or the repository.
     fills = {"{{styles}}": styles[style_key]}
-    if "{{name}}" in page or "{{name-js}}" in page:
+    if "{{name}}" in page or "{{name-js}}" in page or "{{name-bn-js}}" in page:
         name = os.environ.get("SITE_NAME", "").strip()
         if not name:
             if not allow_placeholders:
                 raise SystemExit("html: SITE_NAME is not set (set it in .env or the environment)")
             name = "[NAME]"
+        name_bn = os.environ.get("SITE_NAME_BN", "").strip() or name
         fills["{{name}}"] = html_escape(name)
         # for the script: a JSON string, with < escaped so a name can never close the tag
         fills["{{name-js}}"] = json.dumps(name).replace("<", "\\u003c")
+        fills["{{name-bn-js}}"] = json.dumps(name_bn).replace("<", "\\u003c")
     if "{{email-cipher}}" in page:
         # The address (SITE_EMAIL) is never written into the page or the bundle in the clear: it is
         # XOR-ed with a fresh random key each build, passed as byte arrays to Elm, and decoded there

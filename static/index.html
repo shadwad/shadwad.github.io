@@ -27,6 +27,7 @@
     (function () {
       var root = document.documentElement;
       var grounds = { dark: '{{ground-dark}}', light: '{{ground-light}}' };
+      var titles = { en: {{name-js}} + ' \u2013 Etc.', bn: {{name-bn-js}} + ' \u2013 \u0987\u09a4\u09cd\u09af\u09be\u09a6\u09bf' };
 
       function remembered(key, fallback) {
         try {
@@ -36,19 +37,23 @@
         return fallback;
       }
 
-      // Apply saved or OS theme before first paint.
+      // Apply saved or OS theme and language before first paint.
       var initLight = remembered('light', window.matchMedia('(prefers-color-scheme: light)').matches);
       var initHc = remembered('hc', window.matchMedia('(prefers-contrast: more)').matches);
+      var initBn = remembered('bn', false);
 
-      function applyRoot(light, hc) {
+      function applyRoot(light, hc, bn) {
         root.classList.toggle('light', light);
         root.classList.toggle('hc', hc);
+        root.classList.toggle('bn', bn);
+        root.setAttribute('lang', bn ? 'bn' : 'en');
+        document.title = bn ? titles.bn : titles.en;
         document.querySelector('meta[name=theme-color]').setAttribute(
           'content',
           hc ? (light ? '#fff' : '#000') : grounds[light ? 'light' : 'dark']
         );
       }
-      applyRoot(initLight, initHc);
+      applyRoot(initLight, initHc, initBn);
 
       // Trusted-input gate: scripts that merely load and read the DOM never emit trusted events.
       var human = false, elm = null;
@@ -68,8 +73,10 @@
           flags: {
             prefersLight: initLight,
             highContrast: initHc,
+            bangla: initBn,
             humanSeen: human,
             name: {{name-js}},
+            nameBn: {{name-bn-js}},
             emailCipher: {{email-cipher}},
             emailKey: {{email-key}},
             seed: isFinite(q) ? q : Math.floor(Math.random() * 2147483647),
@@ -81,10 +88,11 @@
           try {
             sessionStorage.setItem('light', r.light ? '1' : '0');
             sessionStorage.setItem('hc', r.hc ? '1' : '0');
+            sessionStorage.setItem('bn', r.bn ? '1' : '0');
           } catch (e) {}
           root.classList.toggle('pa', r.pa);
           root.classList.toggle('pb', r.pb);
-          applyRoot(r.light, r.hc);
+          applyRoot(r.light, r.hc, r.bn);
         });
 
         // Copy via Clipboard API, falling back to execCommand or selecting .mail-line.
