@@ -1,6 +1,6 @@
-# site
+# shadwad.github.io
 
-Static personal card built with Elm 0.19.1, Dhall design tokens, build-time CSS generation, and a strict SHA-256 Content Security Policy. Zero third-party requests, trackers, or client-side fingerprinting.
+Source for [shadwad.github.io](https://shadwad.github.io) — a bilingual (English / Bangla) static personal card built with Elm 0.19.1, Dhall design tokens, build-time CSS generation, and a strict SHA-256 Content Security Policy. Zero third-party requests, trackers, or client-side fingerprinting.
 
 ## Prerequisites
 
