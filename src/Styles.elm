@@ -448,7 +448,22 @@ pageAndCardBlocks =
         , ( "padding-top", "3px" )
         , ( "display", "flex" )
         , ( "flex-direction", "column" )
+        ]
+    , rule ".msg-stack"
+        [ ( "flex", "1 0 auto" )
+        , ( "display", "grid" )
+        , ( "grid-template-columns", "minmax(0, 1fr)" )
+        ]
+    , rule ".msg-text"
+        [ ( "grid-area", "1 / 1" )
+        , ( "display", "flex" )
+        , ( "flex-direction", "column" )
         , ( "gap", "var(--space-m)" )
+        ]
+    , rule ".msg-off"
+        [ ( "visibility", "hidden" )
+        , ( "pointer-events", "none" )
+        , ( "user-select", "none" )
         ]
     , rule ".msg-head"
         [ ( "display", "flex" )
@@ -550,14 +565,8 @@ pageAndCardBlocks =
 
 cardControlBlocks : List Block
 cardControlBlocks =
-    [ rule ".msg-foot"
-        [ ( "margin-top", "auto" )
-        , ( "display", "flex" )
-        , ( "flex-direction", "column" )
-        , ( "gap", "var(--space-s)" )
-        ]
-    , rule ".cta"
-        [ ( "margin", "0" )
+    [ rule ".cta"
+        [ ( "margin", "auto 0 var(--space-s)" )
         , ( "font-size", "var(--fs-text)" )
         , ( "line-height", "1.3" )
         , ( "color", "color-mix(in srgb, var(--card-ink) 85%, transparent)" )
@@ -846,8 +855,8 @@ responsiveBlocks =
             , rule ".msg"
                 [ ( "min-height", "0" )
                 , ( "padding-top", "0" )
-                , ( "gap", "var(--space-s)" )
                 ]
+            , rule ".msg-text" [ ( "gap", "var(--space-s)" ) ]
             , rule ".msg-head" [ ( "gap", "var(--space-s)" ) ]
             , rule ".photo" [ ( "width", "clamp(150px, 23vw, 200px)" ) ]
             ]
@@ -892,18 +901,13 @@ responsiveBlocks =
 
 banglaBlocks : List Block
 banglaBlocks =
-    [ rule ".bn .headline"
+    [ rule ".msg-bn .headline"
         [ ( "letter-spacing", "0" )
         , ( "line-height", "1.12" )
-        , ( "min-height", "calc(2 * var(--fs-head) + 2px)" )
         ]
-    , rule ".bn .headline::before" [ ( "margin-bottom", "-3px" ) ]
-    , rule ".bn .headline::after" [ ( "margin-top", "-7px" ) ]
-    , rule ".bn .headline .greet, .bn .headline .name" [ ( "line-height", "1.12" ) ]
-    , rule ".bn .body" [ ( "min-height", "calc(3 * var(--fs-text) + 20px)" ) ]
-    , rule ".bn .cta" [ ( "min-height", "calc(var(--fs-text) * 1.3)" ) ]
-    , media "(max-width: 599.98px), (max-width: 639.98px) and (min-height: 600px), (max-width: 900px) and (max-aspect-ratio: 9999/10000)"
-        [ rule ".bn .headline, .bn .body, .bn .cta" [ ( "min-height", "0" ) ] ]
+    , rule ".msg-bn .headline::before" [ ( "margin-bottom", "-3px" ) ]
+    , rule ".msg-bn .headline::after" [ ( "margin-top", "-7px" ) ]
+    , rule ".msg-bn .headline .greet, .msg-bn .headline .name" [ ( "line-height", "1.12" ) ]
     ]
 
 

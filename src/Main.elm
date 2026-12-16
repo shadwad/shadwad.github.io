@@ -235,16 +235,6 @@ otherLang lang =
             En
 
 
-displayName : Model -> String
-displayName model =
-    case model.lang of
-        En ->
-            model.name
-
-        Bn ->
-            model.nameBn
-
-
 rootPayload : Model -> RootClasses
 rootPayload model =
     { light = isLight model.mode
@@ -384,7 +374,7 @@ view : Model -> Html Msg
 view model =
     Html.div [ HA.class "site" ]
         [ Html.Lazy.lazy4 artwork model.width model.height model.params model.seed
-        , Html.Lazy.lazy7 page model.params model.lang (displayName model) model.email model.copyClicks model.copyPhase model.copyStatus
+        , Html.Lazy.lazy8 page model.params model.lang model.name model.nameBn model.email model.copyClicks model.copyPhase model.copyStatus
         , Html.Lazy.lazy3 controls model.mode model.contrast model.lang
         ]
 
@@ -397,8 +387,8 @@ artwork w h params seed =
         ]
 
 
-page : Params -> Lang -> String -> Maybe String -> Int -> CopyPhase -> String -> Html Msg
-page params lang name email clicks phase status =
+page : Params -> Lang -> String -> String -> Maybe String -> Int -> CopyPhase -> String -> Html Msg
+page params lang name nameBn email clicks phase status =
     let
         t =
             Config.copy lang
@@ -413,7 +403,7 @@ page params lang name email clicks phase status =
                 [ Html.div [ HA.class "card-matte", HA.style "background-image" cardMatte ] []
                 , Html.Lazy.lazy swirl params
                 , Html.div [ HA.class "card-body" ]
-                    [ messageView t name email clicks phase
+                    [ messageView lang name nameBn email clicks phase
                     , photoView t.portraitAlt
                     ]
                 ]
@@ -557,9 +547,45 @@ photoView altText =
         ]
 
 
-messageView : Config.Copy -> String -> Maybe String -> Int -> CopyPhase -> Html Msg
-messageView t name email clicks phase =
+{-| Both languages share one grid cell, so the card is always as tall as the taller of
+the two and switching language never resizes it. The inactive copy is only hidden
+(`visibility: hidden` also drops it from the accessibility tree and the tab order).
+The email address and the copy button exist once, below the stack.
+-}
+messageView : Lang -> String -> String -> Maybe String -> Int -> CopyPhase -> Html Msg
+messageView lang name nameBn email clicks phase =
     Html.div [ HA.class "msg" ]
+        [ Html.div [ HA.class "msg-stack" ]
+            [ messageText En (lang == En) name
+            , messageText Bn (lang == Bn) nameBn
+            ]
+        , Html.div [ HA.class "actions" ]
+            [ mailLink (Config.copy lang) email
+            , copyButton (Config.copy lang) clicks phase
+            ]
+        ]
+
+
+messageText : Lang -> Bool -> String -> Html msg
+messageText lang active name =
+    let
+        t =
+            Config.copy lang
+    in
+    Html.div
+        [ HA.classList
+            [ ( "msg-text", True )
+            , ( "msg-bn", isBangla lang )
+            , ( "msg-off", not active )
+            ]
+        , HA.lang
+            (if isBangla lang then
+                "bn"
+
+             else
+                "en"
+            )
+        ]
         [ Html.div [ HA.class "msg-head" ]
             [ Html.h1 [ HA.class "headline" ]
                 [ Html.span [ HA.class "greet-line" ]
@@ -574,13 +600,7 @@ messageView t name email clicks phase =
             , Html.div [ HA.class "rule" ] []
             , Html.p [ HA.class "body" ] [ Html.text t.body ]
             ]
-        , Html.div [ HA.class "msg-foot" ]
-            [ Html.p [ HA.class "cta" ] [ Html.text t.reachOut ]
-            , Html.div [ HA.class "actions" ]
-                [ mailLink t email
-                , copyButton t clicks phase
-                ]
-            ]
+        , Html.p [ HA.class "cta" ] [ Html.text t.reachOut ]
         ]
 
 
